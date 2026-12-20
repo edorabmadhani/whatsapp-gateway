@@ -1,0 +1,44 @@
+# --- Rahasia & data runtime (JANGAN di-commit) ---
+.env
+.env.backup
+.env.production
+/data/
+/backups/
+/rootfs/
+/credentials
+/gateway/credentials
+*.sqlite
+*.sqlite-journal
+*.muse-github-snapshot-sync.json*
+testnomor.txt
+cloudflared-token.txt
+
+# --- Laravel ---
+/storage/app/kontak
+/storage/app/private
+/storage/*.key
+/storage/pail
+/vendor
+/node_modules
+/gateway/node_modules
+/public/build
+/public/hot
+/public/storage
+/bootstrap/ssr
+.phpunit.result.cache
+/.phpunit.cache
+.phpactor.json
+auth.json
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+*.log
+
+# --- Editor / OS ---
+.DS_Store
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed

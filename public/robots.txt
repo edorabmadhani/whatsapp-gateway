@@ -1,0 +1,6 @@
+# Aplikasi internal — tidak untuk publik.
+# Ini hanya PERMINTAAN; penegakan sebenarnya ada di header X-Robots-Tag
+# yang dipasang nginx, karena robots.txt tidak mencegah URL yang ditautkan
+# dari luar tetap muncul di hasil pencarian.
+User-agent: *
+Disallow: /

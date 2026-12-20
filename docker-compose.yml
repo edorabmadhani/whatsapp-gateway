@@ -1,0 +1,73 @@
+# DANWA — deploy VPS dengan Docker Compose. Panduan: docs/DEPLOY-VPS.md
+#
+#   bash deploy/vps/install.sh https://wa.domainanda.com    # sekali, membuat .env + menyalakan
+#   docker compose ps | logs -f app | restart app
+#
+# Profil opsional:
+#   --profile caddy   HTTPS otomatis (Let's Encrypt) di port 80/443, butuh DOMAIN di .env
+#   --profile tunnel  Cloudflare Tunnel, butuh CLOUDFLARE_TUNNEL_TOKEN di .env
+name: danwa
+
+services:
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-danwa}
+      MARIADB_USER: ${DB_USERNAME:-danwa}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?isi DB_ROOT_PASSWORD di .env}
+      TZ: Asia/Jakarta
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=300"]
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  app:
+    build: .
+    image: danwa-app:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Jakarta
+      RUN_SCHEDULER: ${RUN_SCHEDULER:-true}
+    volumes:
+      # .env dibaca panel DAN gateway (satu sumber kebenaran).
+      # Setelah mengedit .env: docker compose restart app
+      - ./.env:/app/.env
+      - ./data/storage:/app/storage
+      # Sesi WhatsApp. Hilang = semua nomor scan QR ulang. Ikut dicadangkan.
+      - ./data/credentials:/app/credentials
+    ports:
+      # Hanya localhost: publikasikan lewat Caddy/Nginx/Cloudflare Tunnel.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2
+    profiles: ["caddy"]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN}", "--to", "app:8080"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./data/caddy:/data
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    depends_on: [app]
+    # Di dashboard Cloudflare Zero Trust, arahkan public hostname ke http://app:8080
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
