@@ -1,86 +1,95 @@
 # whatsapp-gateway (DANWA)
 
-Panel Laravel 12 + gateway WhatsApp multi-device (Baileys, Node 22) dalam satu repo.
-Fitur: multi-nomor, inbox, kampanye terjadwal, moderasi grup (spam/judol/scam,
-bank kata, auto-learning), asisten AI di grup, laporan terjadwal, API publik,
-status WhatsApp per device, dan pemulihan otomatis setelah restart.
+A Laravel 12 admin panel and a multi-device WhatsApp gateway (Baileys, Node 22) in one repository.
 
-## Tampilan
+Features:
+
+- multiple WhatsApp numbers and a shared inbox
+- scheduled campaigns
+- group moderation: spam, gambling and scam filters, a word/domain bank, and auto-learning
+- an AI assistant that answers in groups
+- scheduled reports and a public API
+- per-device WhatsApp connection status
+- automatic recovery after a restart
+
+The panel UI is in Indonesian.
+
+## Screenshots
 
 | | |
 |---|---|
 | ![Login](docs/screenshots/01-login.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
 | **Login** | **Dashboard** |
-| ![Nomor WhatsApp](docs/screenshots/03-nomor.png) | ![Inbox](docs/screenshots/04-inbox.png) |
-| **Nomor WhatsApp** (tambah nomor + scan QR) | **Inbox** |
-| ![Grup](docs/screenshots/05-grup.png) | ![Moderasi](docs/screenshots/06-moderasi.png) |
-| **Grup** | **Moderasi** (log, bank kata, auto-learning, stiker) |
-| ![Asisten AI](docs/screenshots/07-asisten-ai.png) | ![Kampanye](docs/screenshots/08-kampanye.png) |
-| **Asisten AI** | **Kampanye baru** |
-| ![API & Integrasi](docs/screenshots/09-api-integrasi.png) | ![Kesehatan Sistem](docs/screenshots/10-kesehatan.png) |
-| **API & Integrasi** | **Kesehatan Sistem** (status layanan, MariaDB, tunnel) |
+| ![WhatsApp numbers](docs/screenshots/03-nomor.png) | ![Inbox](docs/screenshots/04-inbox.png) |
+| **WhatsApp numbers** (add a number and scan the QR) | **Inbox** |
+| ![Groups](docs/screenshots/05-grup.png) | ![Moderation](docs/screenshots/06-moderasi.png) |
+| **Groups** | **Moderation** (log, word bank, auto-learning, stickers) |
+| ![AI assistant](docs/screenshots/07-asisten-ai.png) | ![Campaigns](docs/screenshots/08-kampanye.png) |
+| **AI assistant** | **New campaign** |
+| ![API & integrations](docs/screenshots/09-api-integrasi.png) | ![System health](docs/screenshots/10-kesehatan.png) |
+| **API & integrations** | **System health** (services, MariaDB, tunnel) |
 
-Diambil dari instalasi baru hasil `deploy/vps/install.sh` (belum ada nomor tersambung).
+The screenshots come from a fresh `deploy/vps/install.sh` install, with no number connected yet.
 
-## Deploy
+## Deployment
 
-| Target | Panduan | Satu perintah |
+| Target | Guide (Indonesian) | One command |
 |---|---|---|
 | VPS (Docker Compose) | [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md) | `bash deploy/vps/install.sh --url https://wa.domain.com --caddy wa.domain.com --email admin@domain.com` |
-| VM Muse (chroot) | [docs/DEPLOY-MUSE.md](docs/DEPLOY-MUSE.md) | `bash deploy/muse/install.sh --url https://wa.domain.com --tunnel-token eyJ... --email admin@domain.com` |
+| Muse VM (chroot) | [docs/DEPLOY-MUSE.md](docs/DEPLOY-MUSE.md) | `bash deploy/muse/install.sh --url https://wa.domain.com --tunnel-token eyJ... --email admin@domain.com` |
 
-Kedua target memakai topologi proses yang sama:
+Both targets run the same processes:
 
 ```
-:8080 proxy.cjs ─┬─ /gerbang/socket.io* ─> gateway Node :13715 (prefix /gerbang dibuang)
-                 └─ selain itu ──────────> panel php -S :8081
-queue:work · schedule:work · MariaDB (satu database untuk panel + gateway)
+:8080 proxy.cjs ─┬─ /gerbang/socket.io* ─> Node gateway :13715 (/gerbang prefix stripped)
+                 └─ everything else ─────> panel php -S :8081
+queue:work · schedule:work · MariaDB (one database shared by panel and gateway)
 ```
 
-## Struktur
+## Repository layout
 
-| Path | Isi |
+| Path | Contents |
 |---|---|
-| `app/ routes/ resources/ database/ config/` | panel Laravel (Inertia + React) |
-| `gateway/` | gateway WhatsApp Node/Baileys (`gateway/server.js`) |
-| `deploy/common/` | `proxy.cjs` dan `service-loop.sh` (penjaga proses), dipakai kedua target |
-| `deploy/vps/` | entrypoint container, installer, update, backup |
-| `deploy/muse/` | rootfs chroot, provision, start/ctl/update, tunnel (mini-dns, edge-forwarder, watchdog), hook kesehatan |
-| `deploy/env.production.example` | template `.env` produksi (diisi installer) |
-| `docs/MUSE-RUNBOOK-INSIDEN.md` | catatan insiden & jebakan dari deploy nyata di Muse |
+| `app/ routes/ resources/ database/ config/` | Laravel panel (Inertia + React) |
+| `gateway/` | Node/Baileys WhatsApp gateway (`gateway/server.js`) |
+| `deploy/common/` | `proxy.cjs` and `service-loop.sh` (process supervisor), shared by both targets |
+| `deploy/vps/` | container entrypoint, installer, update and backup scripts |
+| `deploy/muse/` | chroot rootfs, provisioning, start/ctl/update scripts, tunnel (mini-dns, edge-forwarder, watchdog), health hook |
+| `deploy/env.production.example` | production `.env` template, filled in by the installers |
+| `docs/MUSE-RUNBOOK-INSIDEN.md` | incidents and pitfalls from real deployments on Muse |
 
-## Konfigurasi penting (`.env`)
+## Key settings (`.env`)
 
-| Kunci | Fungsi |
+| Key | Purpose |
 |---|---|
-| `DB_CONNECTION=mysql` | wajib MySQL/MariaDB: gateway membaca `wa_devices` dari database yang sama |
-| `MPWA_WEBHOOK_SECRET` | rahasia webhook pesan masuk; kosong = pesan masuk dibuang |
-| `WA_GERBANG_LANGSUNG=true` | panel bicara langsung ke gateway lokal |
-| `WA_BACKEND_SECRET` / `WA_SOCKET_SECRET` | penjaga endpoint `/backend-*` dan handshake socket.io |
-| `WA_WEBHOOK_BASE_URL` | basis URL webhook untuk gateway (baku `http://127.0.0.1:8080`) |
-| `RUN_SCHEDULER` | `false` = jangan jalankan kampanye terjadwal |
-| `WA_GRUP_KOMUNITAS`, `WA_GRUP_UTAMA`, ... | grup komunitas untuk moderasi, laporan, dan asisten AI (lihat `deploy/env.production.example`) |
+| `DB_CONNECTION=mysql` | MySQL/MariaDB is required, because the gateway reads `wa_devices` from the same database |
+| `MPWA_WEBHOOK_SECRET` | incoming-message webhook secret; if empty, incoming messages are dropped |
+| `WA_GERBANG_LANGSUNG=true` | the panel talks directly to the local gateway |
+| `WA_BACKEND_SECRET` / `WA_SOCKET_SECRET` | protect the `/backend-*` endpoints and the socket.io handshake |
+| `WA_WEBHOOK_BASE_URL` | base URL the gateway uses to call the panel's webhook (default `http://127.0.0.1:8080`) |
+| `RUN_SCHEDULER` | `false` disables scheduled campaigns |
+| `WA_GRUP_KOMUNITAS`, `WA_GRUP_UTAMA`, ... | community groups for moderation, reports and the AI assistant (see `deploy/env.production.example`) |
 
-Gateway membaca `.env` yang sama dengan Laravel (`gateway/server/lib/env.js`).
+The gateway reads the same `.env` file as Laravel (`gateway/server/lib/env.js`).
 
-## Pengembangan lokal
+## Local development
 
 ```bash
 composer install && npm ci && npm run build
 cd gateway && npm ci && cd ..
-cp .env.example .env && php artisan key:generate   # isi DB_* MySQL + variabel gerbang
+cp .env.example .env && php artisan key:generate   # fill in the MySQL DB_* and gateway variables
 php artisan migrate
 php artisan serve & node gateway/server.js & php artisan queue:work
 ```
 
-Rahasia (`.env`, `credentials/`, `data/`) tidak pernah masuk repo.
+Secrets (`.env`, `credentials/`, `data/`) are never committed.
 
-## Lisensi
+## License
 
 [MIT](LICENSE) © 2026 Edo Rabmadhani
 
-## Kontak
+## Contact
 
 **Edo Rabmadhani**
 - Email: edo.rabmadhani@gmail.com
-- Telepon/WhatsApp: +6281333489098
+- Phone/WhatsApp: +6281333489098
