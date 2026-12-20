@@ -75,9 +75,12 @@ php artisan serve & node gateway/server.js & php artisan queue:work
 
 Rahasia (`.env`, `credentials/`, `data/`) tidak pernah masuk repo.
 
-## Hak Cipta
+## Lisensi
 
-Copyright (c) 2026 **Edo Rabmadhani**
-Email: edo.rabmadhani@gmail.com · Telepon/WhatsApp: +6281333489098
+[MIT](LICENSE) © 2026 Edo Rabmadhani
 
-Hak cipta dilindungi. Penggunaan, penyalinan, atau distribusi memerlukan izin tertulis. Lihat [LICENSE](LICENSE).
+## Kontak
+
+**Edo Rabmadhani**
+- Email: edo.rabmadhani@gmail.com
+- Telepon/WhatsApp: +6281333489098
