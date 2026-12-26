@@ -11,10 +11,9 @@
   "dependencies": {
     "@google/genai": "^1.43.0",
     "axios": "^1.13.6",
-    "baileys": "^7.0.0-rc13",
+    "baileys": "7.3.0",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
-    "https-proxy-agent": "^5.0.1",
     "jimp": "^1.6.0",
     "link-preview-js": "^4.0.4",
     "mime-types": "^3.0.2",
@@ -26,7 +25,8 @@
     "sharp": "^0.34.5",
     "socket.io": "^4.8.3",
     "ulid": "^3.0.2",
-    "webp-wasm": "^1.0.6"
+    "webp-wasm": "^1.0.6",
+    "https-proxy-agent": "5.0.1"
   },
   "overrides": {
     "link-preview-js": "^4.0.4",
